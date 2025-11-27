@@ -1,0 +1,134 @@
+Metadata-Version: 2.4
+Name: flight-booking-ai
+Version: 0.1.0
+Summary: Chatbot-style flight booking assistant powered by Azure OpenAI and flights-mcp.
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: fastapi>=0.115.0
+Requires-Dist: uvicorn[standard]>=0.30.0
+Requires-Dist: jinja2>=3.1.4
+Requires-Dist: python-dotenv>=1.0.1
+Requires-Dist: pydantic>=2.7.0
+Requires-Dist: httpx>=0.28.0
+Requires-Dist: openai>=1.51.0
+Requires-Dist: mcp>=1.21.2
+Requires-Dist: python-dateutil>=2.9.0
+Requires-Dist: anyio>=4.5.0
+Requires-Dist: itsdangerous>=2.2.0
+Provides-Extra: dev
+Requires-Dist: pytest>=8.3.0; extra == "dev"
+Requires-Dist: httpx>=0.28.0; extra == "dev"
+
+# Flight Booking AI
+
+A FastAPI-based chatbot that uses Azure OpenAI models for conversation and the [`flights-mcp`](https://github.com/ravinahp/flights-mcp) MCP server to search live Duffel flight offers. The assistant collects the details it needs, asks for any missing information, and completes a simulated booking once it has enough data—no payment step required.
+
+## Features
+
+- Conversational UI served from FastAPI with a lightweight HTML/JS frontend.
+- Azure OpenAI (Foundry) powered intent detection and response generation.
+- On-demand calls into the `flights-mcp` MCP server for flight searches, offer lookups, and (simulated) bookings.
+- Multi-turn memory that tracks partially filled itineraries and prompts for missing fields.
+- Friendly summaries of the best matching itineraries and a mock booking reference once confirmed.
+
+## Prerequisites
+
+- Python 3.11 or later.
+- A Duffel API key (test mode works) exported as `DUFFEL_API_KEY_LIVE`.
+- An Azure OpenAI resource with a GPT-4o/GPT-4.1 style deployment.
+- The `flights-mcp` repo checked out next to this project (already included if you cloned this repo).
+
+## Quick Start
+
+1. **Create and activate a virtual environment**
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\activate
+   ```
+
+2. **Install dependencies**
+
+   ```powershell
+   pip install -e flights-mcp
+   pip install -e .
+   ```
+
+3. **Configure environment variables**
+
+   Copy `env.sample` to `.env` and update the values:
+
+   ```powershell
+   copy env.sample .env
+   ```
+
+   Required values:
+
+   - `AZURE_OPENAI_ENDPOINT` – e.g. `https://contoso.openai.azure.com/`
+   - `AZURE_OPENAI_API_KEY`
+   - `AZURE_OPENAI_DEPLOYMENT` – your deployment name (gpt-4o-mini, gpt-4.1, etc.)
+   - `DUFFEL_API_KEY_LIVE` – `duffel_test` works for sandbox searches
+
+4. **Run the app**
+
+   ```powershell
+   uvicorn app.main:app --reload --port 8000
+   ```
+
+5. **Open the UI**
+
+   Visit `http://localhost:8000` in your browser. The page stores a session ID in `localStorage` so your conversation persists between refreshes.
+
+## Architecture
+
+```
+FastAPI app
+├── Frontend: `app/templates/index.html`, static JS/CSS
+├── LLM service: encapsulates Azure OpenAI calls for intent + responses
+├── Flight service: spawns `python -m flights.server` via MCP stdio transport
+├── Conversation store: in-memory session tracking
+└── Orchestrator: decides when to ask for more info vs. call flights MCP
+```
+
+### Flight Search Flow
+
+1. User asks to book a flight.
+2. Azure OpenAI extracts structured fields (trip type, airports, dates, pax, etc.).
+3. If anything is missing, the bot asks targeted follow-up questions.
+4. Once complete, the service calls `flights-mcp`:
+   - `tools/call` → `search_flights` or `search_multi_city`
+   - parses the JSON payload returned by the MCP tool
+5. The best-priced offer is auto-booked (simulated) and summarized for the user along with a mock confirmation code.
+
+## Environment Variables
+
+| Name | Description |
+| ---- | ----------- |
+| `AZURE_OPENAI_ENDPOINT` | Base URL of your Azure OpenAI resource |
+| `AZURE_OPENAI_API_KEY` | API key with access to the chosen deployment |
+| `AZURE_OPENAI_DEPLOYMENT` | Model deployment name (gpt-4o-mini, gpt-4.1, etc.) |
+| `AZURE_OPENAI_API_VERSION` | API version, defaults to `2024-08-01-preview` |
+| `DUFFEL_API_KEY_LIVE` | Duffel API key, `duffel_test` works for sandbox |
+| `FLIGHTS_MCP_PATH` | Optional path override for the flights-mcp repo |
+| `MAX_CONNECTIONS` | Preferred maximum layovers the traveler allows |
+
+## Running in Production
+
+- Remove `--reload` and front the app with a production ASGI server (e.g., `uvicorn --workers 4 app.main:app`).
+- Configure HTTPS termination (e.g., via Azure App Service, nginx, etc.).
+- Persist sessions in an external store (Redis, Cosmos DB) if you need HA.
+
+## Troubleshooting
+
+- **Azure authentication errors** – double-check the endpoint, deployment name, and API version. You can test with `python - <<<'from openai import AzureOpenAI; AzureOpenAI(...).models.list()'`.
+- **Duffel errors** – ensure `DUFFEL_API_KEY_LIVE` is set and that the key has access to Duffel's Air Offers endpoints. Test mode keys only return simulated data.
+- **flights-mcp startup issues** – run `python -m flights.server` manually to see the logs. Make sure the repo dependencies are installed inside your virtual env.
+- **No bookings returned** – multi-day or complex itineraries might take longer; adjust `MAX_CONNECTIONS` or change dates.
+
+## License
+
+MIT (see `LICENSE`). The embedded `flights-mcp` dependency retains its original license.
+
+
+
+

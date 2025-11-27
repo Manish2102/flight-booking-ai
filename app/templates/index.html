@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Flight Booking Copilot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/static/css/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="app-header">
+        <div>
+          <h1>Flight Booking Copilot</h1>
+          <p>Powered by Azure OpenAI + flights-mcp</p>
+        </div>
+        <div id="status-pill" class="status-pill">Idle</div>
+      </section>
+
+      <section id="chat-log" class="chat-log" aria-live="polite"></section>
+
+      <section id="offers-panel" class="offers-panel hidden">
+        <h2>Suggested itineraries</h2>
+        <div id="offers-grid" class="offers-grid"></div>
+      </section>
+
+      <form id="chat-form" class="chat-form">
+        <textarea
+          id="message-input"
+          placeholder="Ask me to book a flight (e.g. “Book a round trip from SFO to LHR Jan 4-12 for 2 adults in business”)."
+          rows="2"
+        ></textarea>
+        <button id="send-btn" type="submit">Send</button>
+      </form>
+    </main>
+    <script src="/static/js/chat.js" type="module"></script>
+  </body>
+</html>
+
+
+
+

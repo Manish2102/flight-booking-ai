@@ -1,0 +1,33 @@
+[project]
+name = "flight-booking-ai"
+version = "0.1.0"
+description = "Chatbot-style flight booking assistant powered by Azure OpenAI and flights-mcp."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.4",
+    "python-dotenv>=1.0.1",
+    "pydantic>=2.7.0",
+    "httpx>=0.28.0",
+    "openai>=1.51.0",
+    "mcp>=1.21.2",
+    "python-dateutil>=2.9.0",
+    "anyio>=4.5.0",
+    "itsdangerous>=2.2.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.28.0"
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+
+
+
